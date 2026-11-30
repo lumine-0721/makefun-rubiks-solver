@@ -357,13 +357,15 @@ const epMove = buildEdgePermMove();
 const spMove = buildSlicePermMove();
 const pruneTS = buildPruning(2187, 495, twistMove, sliceMove, 18, 0, SLICE_GOAL);
 const pruneFS = buildPruning(2048, 495, flipMove, sliceMove, 18, 0, SLICE_GOAL);
+const pruneTF = buildPruning(2187, 2048, twistMove, flipMove, 18, 0, 0);
 const pruneCPSP = buildPruning(40320, 24, cpMove, spMove, 10, 0, 0);
 const pruneEPSP = buildPruning(40320, 24, epMove, spMove, 10, 0, 0);
 
 /* ================= searches ================= */
 function h1(s) {
   const sl = sliceCoord(s.ep);
-  return Math.max(pruneTS[twistCoord(s.co) * 495 + sl], pruneFS[flipCoord(s.eo) * 495 + sl]);
+  const tw = twistCoord(s.co), fl = flipCoord(s.eo);
+  return Math.max(pruneTS[tw * 495 + sl], pruneFS[fl * 495 + sl], pruneTF[tw * 2048 + fl]);
 }
 function h2(s) {
   const sp = slicePermCoord(s.ep);
@@ -384,7 +386,7 @@ function dfs1(s, depth, lastFace, budget, collect, limit) {
   budget.nodes--;
   const sl = sliceCoord(s.ep);
   const tw = twistCoord(s.co), fl = flipCoord(s.eo);
-  const h = Math.max(pruneTS[tw * 495 + sl], pruneFS[fl * 495 + sl]);
+  const h = Math.max(pruneTS[tw * 495 + sl], pruneFS[fl * 495 + sl], pruneTF[tw * 2048 + fl]);
   if (h > depth) return;
   if (h === 0) { collect.push(snapshot(s, path1)); return; }
   if (depth === 0) return;
@@ -517,8 +519,8 @@ function conjugateCube(A, Ainv, c) {
 }
 
 /* ================= per-cube solve ================= */
-const CUBE_NODE_BUDGET = 48000000;
-const PHASE1_CANDIDATES = 384;
+const CUBE_NODE_BUDGET = 160000000;
+const PHASE1_CANDIDATES = 1024;
 function solveCube(cubie) {
   let best = null;
   const budget = { nodes: CUBE_NODE_BUDGET };
@@ -528,7 +530,7 @@ function solveCube(cubie) {
       if (best && best.length <= 16) return best;
       if (budget.nodes <= 0) return best;
       const target = inv ? inverseCubie(relabelled) : relabelled;
-      const candidates = collectPhase1(target, 5, budget, PHASE1_CANDIDATES);
+      const candidates = collectPhase1(target, 7, budget, PHASE1_CANDIDATES);
       const seen = new Set();
       const uniq = [];
       for (const cand of candidates) {
