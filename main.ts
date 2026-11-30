@@ -517,8 +517,8 @@ function conjugateCube(A, Ainv, c) {
 }
 
 /* ================= per-cube solve ================= */
-const CUBE_NODE_BUDGET = 12000000;
-const PHASE1_CANDIDATES = 96;
+const CUBE_NODE_BUDGET = 48000000;
+const PHASE1_CANDIDATES = 384;
 function solveCube(cubie) {
   let best = null;
   const budget = { nodes: CUBE_NODE_BUDGET };
